@@ -1,26 +1,25 @@
 const express = require('express');
 const router = express.Router();
 const menuController = require('../controllers/menuController');
-const auth = require('../middlewares/authMiddleware');
+const { requireAuth } = require('../middlewares/userMiddleware');
 
-// hiển thị danh sách món ăn
+// trang chủ
 router.get('/', menuController.renderMenuPage);
 
+
 // hiển thị thêm món ăn mới
-router.get('/add', auth, (req, res) => {
-    res.render('pages/add-item', { title: 'Thêm món mới' });
-});
+router.get('/add', requireAuth, menuController.renderAddItemPage);
 
 //thêm
-router.post('/add', auth, menuController.addItem);
+router.post('/add', requireAuth, menuController.addItem);
 
 //xóa
-router.get('/delete/:id', auth, menuController.deleteItem);
+router.get('/delete/:id', requireAuth, menuController.deleteItem);
 
 //sửa 
-router.get('/edit/:id', auth, menuController.renderEditPage);
+router.get('/edit/:id', requireAuth, menuController.renderEditPage);
 
 //cập nhật
-router.post('/edit/:id', auth, menuController.updateItem);
+router.post('/edit/:id', requireAuth, menuController.updateItem);
 
 module.exports = router;

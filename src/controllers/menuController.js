@@ -71,10 +71,22 @@ const updateItem = async (req, res) => {
     }
 };
 
+// hiển thị form thêm món ăn mới
+const renderAddItemPage = (req, res) => {
+    res.render('pages/add-item', { title: 'Thêm món mới' });
+};
+
+// trang chủ tạm thời chưa có dữ liệu
+const renderMenuHome = (req, res) => {
+    res.render('pages/menu-list', { title: 'Trang chủ' });
+};
+
 module.exports = { 
     renderMenuPage, 
     addItem,
     deleteItem,
     updateItem,
-    renderEditPage
+    renderEditPage,
+    renderAddItemPage,
+    renderMenuHome
 };

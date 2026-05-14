@@ -1,21 +1,22 @@
 require('dotenv').config();
 const express = require('express');
-const mongoose = require('mongoose');
 const morgan = require('morgan');
-const cookieParser = require('cookie-parser');
 const path = require('path');
+const cookieParser = require('cookie-parser');
 const expressLayouts = require('express-ejs-layouts'); 
-const jwt = require('jsonwebtoken'); 
-const menuRoutes = require('./routes/menuRoutes');
-const authRoutes = require('./routes/authRoutes');
+const session = require('express-session'); 
+
+const route = require('./routes');
+const connectDB = require('./models/database');
+const { checkUser } = require('./middlewares/userMiddleware');
+const { notFound, errorHandler } = require('./middlewares/errorMiddleware');
+
 const app = express();
 
-// kết nối MongoDB
-mongoose.connect(process.env.MONGODB_URI)
-    .then(() => console.log(' Kết nối MongoDB thành công.'))
-    .catch(err => console.error(' Lỗi kết nối MongoDB:', err));
+// Kết nối MongoDB
+connectDB();
 
-//Cấu hình view engine và layout
+// Cấu hình view engine và layout
 app.use(expressLayouts); 
 app.set('layout', 'layouts/main'); 
 app.set('views', path.join(__dirname, 'views'));
@@ -25,37 +26,32 @@ app.set('view engine', 'ejs');
 app.use(morgan('dev'));
 app.use(express.json());
 app.use(express.urlencoded({ extended: false }));
+
+// Parse cookies
 app.use(cookieParser(process.env.COOKIE_SECRET));
+
+// Phục vụ file tĩnh (CSS, JS, Images) - Đặt ở đây để không bị kiểm tra session/user không cần thiết
 app.use(express.static(path.join(__dirname, 'public')));
 
-// middleware duy nhất để kiểm tra và giải mã user từ cookie, bắt kiểm tra và phải đăng nhập trước khi thêm món 
-app.use((req, res, next) => {
-    const token = req.cookies.token;
-    if (token) {
-        try {
-            const decoded = jwt.verify(token, process.env.JWT_SECRET);
-            res.locals.user = decoded; 
-        } catch (err) {
-            console.log("Token lỗi hoặc hết hạn");
-            res.locals.user = null;
-            res.clearCookie('token'); 
-        }
-    } else {
-        res.locals.user = null;
-    }
-    next();
-});
+// Cấu hình Session
+app.use(session({
+    secret: process.env.SESSION_SECRET || 'my_super_secret_session_key',
+    resave: false,
+    saveUninitialized: false,
+    cookie: { maxAge: 2 * 60 * 60 * 1000 } // 2 giờ
+}));
+
+// Check user for all routes
+app.use(checkUser);
+
 
 // Khai báo routes
-app.use('/auth', authRoutes);
-app.use('/menu', menuRoutes);
+route(app);
 
-// trang chủ
-app.get('/', (req, res) => res.redirect('/menu'));
+// Middleware xử lý lỗi 404
+app.use(notFound);
 
-// Xử lý lỗi 404 
-app.use((req, res) => {
-     res.status(404).send('<h1>404 - Không tìm thấy trang</h1><p>Đường dẫn này không tồn tại trên hệ thống.</p><a href="/">Quay lại trang chủ</a>');
-});
+// Middleware xử lý lỗi chung (500, 502, v.v...)
+app.use(errorHandler);
 
 module.exports = app;
