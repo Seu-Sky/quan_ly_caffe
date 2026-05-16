@@ -1,11 +1,11 @@
-// Middleware xử lý 404 - Not Found
+// xử lý 404 
 function notFound(req, res, next) {
     const error = new Error(`Not Found - ${req.originalUrl}`);
     res.status(404);
     next(error);
 }
 
-// Middleware xử lý lỗi chung
+// xử lý lỗi chung 500....
 function errorHandler(err, req, res, next) {
     const statusCode = res.statusCode === 200 ? 500 : res.statusCode;
     res.status(statusCode).json({

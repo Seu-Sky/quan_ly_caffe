@@ -13,10 +13,9 @@ const { notFound, errorHandler } = require('./middlewares/errorMiddleware');
 
 const app = express();
 
-// Kết nối MongoDB
 connectDB();
 
-// Cấu hình view engine và layout
+
 app.use(expressLayouts); 
 app.set('layout', 'layouts/main'); 
 app.set('views', path.join(__dirname, 'views'));
@@ -27,31 +26,24 @@ app.use(morgan('dev'));
 app.use(express.json());
 app.use(express.urlencoded({ extended: false }));
 
-// Parse cookies
+// parse cookies
 app.use(cookieParser(process.env.COOKIE_SECRET));
-
-// Phục vụ file tĩnh (CSS, JS, Images) - Đặt ở đây để không bị kiểm tra session/user không cần thiết
 app.use(express.static(path.join(__dirname, 'public')));
 
-// Cấu hình Session
+// cấu hình Session
 app.use(session({
     secret: process.env.SESSION_SECRET || 'my_super_secret_session_key',
     resave: false,
     saveUninitialized: false,
-    cookie: { maxAge: 2 * 60 * 60 * 1000 } // 2 giờ
+    cookie: { maxAge: 2 * 60 * 60 * 1000 }
 }));
 
-// Check user for all routes
 app.use(checkUser);
 
-
-// Khai báo routes
 route(app);
 
-// Middleware xử lý lỗi 404
 app.use(notFound);
 
-// Middleware xử lý lỗi chung (500, 502, v.v...)
 app.use(errorHandler);
 
 module.exports = app;

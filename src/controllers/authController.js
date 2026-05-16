@@ -1,6 +1,6 @@
 const User = require('../models/User');
 const jwt = require('jsonwebtoken');
-const bcrypt = require('bcryptjs'); // Sử dụng bcryptjs để mã hóa mật khẩu
+const bcrypt = require('bcryptjs'); 
 
 // trang đăng nhập/đăng xuất
 exports.renderLogin = (req, res) => {
@@ -13,7 +13,7 @@ exports.renderRegister = (req, res) => {
 // xử lý đăng xuất
 exports.logout = (req, res) => {
     res.clearCookie('token');
-    req.session.destroy(); // Hủy session nếu có
+    req.session.destroy(); 
     res.redirect('/auth/login');
 };
 
@@ -22,27 +22,24 @@ exports.login = async (req, res) => {
     const { username, password } = req.body;
 
     try {
-        // tìm user trong DB
+     
         const user = await User.findOne({ username });
         if (!user) return res.status(400).send('Tài khoản không tồn tại');
 
-        // So sánh mật khẩu bằng bcrypt
+       
         const isMatch = await bcrypt.compare(password, user.password);
         if (!isMatch) {
             return res.status(400).send('Mật khẩu không đúng');
         }
 
-        // tạo jwt token
         const token = jwt.sign(
             { id: user._id, username: user.username },
             process.env.JWT_SECRET,
             { expiresIn: '2h' }
         );
 
-        // lưu token vào cookie
         res.cookie('token', token, { httpOnly: true, maxAge: 2 * 60 * 60 * 1000 });
         
-        // Lưu user vào session
         req.session.user = { id: user._id, username: user.username };
 
         res.redirect('/menu');
@@ -60,11 +57,9 @@ exports.register = async (req, res) => {
         const userExists = await User.findOne({ username });
         if (userExists) return res.status(400).send('Tên đăng nhập đã tồn tại');
 
-        // Mã hóa mật khẩu
         const salt = await bcrypt.genSalt(10);
         const hashedPassword = await bcrypt.hash(password, salt);
 
-        // lưu mk đã mã hóa
         const newUser = new User({
             username,
             password: hashedPassword 
